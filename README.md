@@ -1,58 +1,132 @@
-CRM Application Backend
+# CRM Ticket Management System (Backend)
 
-About the Project
+A REST API for raising and handling support tickets, built with Node.js, Express and MongoDB. Users sign in with JWT and work as a Customer, Engineer or Admin.
 
-This project is a Customer Relationship Management (CRM) Backend Application developed using Node.js and MongoDB.
+## Features
 
-It provides backend functionality to manage customer information and handle user authentication.
+- User signup and signin with bcrypt password hashing and JWT authentication
+- Customer accounts are approved on signup; Engineer and Admin accounts start as `PENDING`
+- Admin APIs to list, view and update users
+- Ticket creation with automatic assignment to an approved engineer
+- Ticket listing by role
+- Comments on tickets
+- Notification events published to a Redis queue when tickets are created or updated (this repository does not include the consumer that sends them)
 
-Technologies Used
+## Tech Stack
 
-- Node.js
-- Express.js
+Node.js, Express 5, MongoDB with Mongoose, JSON Web Tokens, bcryptjs, Redis with ioredis
+
+## Project Structure
+
+```
+configs/       Auth configuration
+controllers/   Request handling logic
+middlewares/   Token checks and request validation
+models/        Mongoose schemas (User, Ticket, Comment)
+routes/        API routes
+utils/         Constants, response converter, Redis client
+index.js       Entry point
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 20.19 or newer
 - MongoDB
-- JavaScript
-- Postman
+- Redis
 
-Features
+### Installation
 
-- User Registration
-- User Login and Authentication
-- Customer Management
-- Create Customer
-- Read Customer Details
-- Update Customer Information
-- Delete Customer Records
-- REST API Development
-- API Testing using Postman
+```bash
+git clone https://github.com/snehaingole23/CRM-Application-Backend.git
+cd CRM-Application-Backend
+npm install
+```
 
-Project Setup
+### Environment Variables
 
-1. Clone the repository:
-   
-   git clone https://github.com/SnehaIngole23/CRM-Application-Backend.git
+Create a `.env` file in the project root:
 
-2. Navigate to the project folder:
-   
-   cd CRM-Application-Backend
+```env
+PORT=7777
+MONGODB_URI=mongodb://127.0.0.1:27017/crm
+REDIS_URL=redis://localhost:6379
+QUEUE_KEY=queue:notifications
+BASE_URL=http://127.0.0.1:7777
+```
 
-3. Install dependencies:
-   
-   npm install
+### Run
 
-4. Create a ".env" file and configure your environment variables:
-   
-   PORT=5000
-MONGODB_URI=your_mongodb_connection_string
+```bash
+node index.js
+```
 
-5. Start the application using the appropriate script configured in "package.json".
+On first start, the app creates a default admin user with the user ID `admin`. See `index.js` for its setup, and change the default password before using the app anywhere other than your own machine.
 
-API Testing
+## API Reference
 
-APIs can be tested using Postman.
+Base path: `/crm/api/v1`
 
-Author
+Protected routes need the token from signin in the `x-access-token` header. Tokens expire after 120 seconds.
 
-Sneha Ashok Ingole
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| POST | `/auth/signup` | Public | Register a user |
+| POST | `/auth/signin` | Public | Sign in and get a token |
+| GET | `/users` | Admin | List users (filter by `userType`, `userStatus`) |
+| GET | `/users/:userId` | Admin | Get one user |
+| PUT | `/users/:userId` | Admin | Update name, type or status |
+| POST | `/tickets` | Logged in | Create a ticket |
+| GET | `/tickets` | Logged in | List tickets for your role |
+| GET | `/tickets/:id` | Reporter, assignee, Admin | Get one ticket |
+| PUT | `/tickets/:id` | Reporter, any Engineer, Admin | Update a ticket |
+| POST | `/tickets/:ticketId/comments` | Logged in | Add a comment |
+| GET | `/tickets/:ticketId/comments` | Logged in | List comments |
 
-B.Tech – Computer Science and Engineering (2024)
+### Sample Requests
+
+Signup (`userType` is optional and defaults to `CUSTOMER`):
+
+```json
+{
+  "name": "Test User",
+  "userId": "testuser",
+  "email": "testuser@example.com",
+  "password": "your-password",
+  "userType": "CUSTOMER"
+}
+```
+
+Signin:
+
+```json
+{ "userId": "testuser", "password": "your-password" }
+```
+
+Create a ticket:
+
+```json
+{
+  "title": "Unable to log in",
+  "description": "Login page shows an error",
+  "ticketPriority": 2
+}
+```
+
+Add a comment:
+
+```json
+{ "content": "Looking into this." }
+```
+
+## Allowed Values
+
+- User types: `CUSTOMER`, `ENGINEER`, `ADMIN`
+- User status: `PENDING`, `APPROVED`, `BLOCKED`
+- Ticket status: `OPEN`, `CLOSED`, `BLOCKED`
+
+## Author
+
+Sneha Ashok Ingole  
+B.Tech, Computer Science and Engineering (2024)
